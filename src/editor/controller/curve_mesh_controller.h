@@ -25,6 +25,7 @@
 #include "model/element/bicubic_coons_surface.h"
 #include "model/element/n_sided_surface.hpp"
 #include "editor/view/n_sided_surface_view.h"
+#include "editor/view/surface_curvature_view.h"
 
 class CurveMeshController {
 private:
@@ -46,6 +47,7 @@ private:
     //DEBUG
     std::vector<std::unique_ptr<CurveCurvatureCombView>> curveCurvatureCombViews;
     std::vector<std::unique_ptr<CurveRotationMinimizingFrameView>> curveRotationMinimizingFrameViews;
+    std::vector<std::unique_ptr<SurfaceCurvatureView>> surfaceCurvatureViews;
     //DEBUG
 
 public:
@@ -516,6 +518,7 @@ private:
         if (surfaceViews.size() != curveMesh->GetSurfaces().size()) {
             surfaceViews.clear();
             nsidedSurfaceViews.clear();
+            surfaceCurvatureViews.clear();
             for (const auto& surface : curveMesh->GetSurfaces()) {
                 // N sided
                 if (auto nsided = std::dynamic_pointer_cast<NSidedSurface>(surface)) {
@@ -529,6 +532,7 @@ private:
                     surfaceView->Update(*surface, 20);
                     surfaceViews.push_back(std::move(surfaceView));
                 }
+                surfaceCurvatureViews.push_back(std::make_unique<SurfaceCurvatureView>());
             }
         }
 
@@ -572,9 +576,12 @@ private:
         auto& surfaces = curveMesh->GetSurfaces();
         for (int s = 0, v = 0; s < surfaces.size(); s++) {
             //TODO MOST MÁR NAGYON NEM ÍGY KELLENE >:(
+            //! TODOOOO NAGYON OKÁDÉÉÉÉK
+            surfaceCurvatureViews[s]->Update(*surfaces[s]);
+
             if (auto nss = std::dynamic_pointer_cast<NSidedSurface>(surfaces[s])) continue; // Skip N sided surcface
 
-            surfaceViews[v]->Update(*surfaces[s], 20);
+            surfaceViews[v]->Update(*surfaces[s]);
             v++;
         }
 
