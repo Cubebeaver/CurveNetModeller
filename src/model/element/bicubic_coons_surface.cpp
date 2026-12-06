@@ -45,8 +45,8 @@ glm::vec3 BicubicCoonsSurface::S_1v(float v) const {
 glm::vec3 BicubicCoonsSurface::Sv_u0(float u) const { // Bottom
     RMFFrame f0 = RMF::Sample(cachedRmfBottom, 0.0f);
     RMFFrame f1 = RMF::Sample(cachedRmfBottom, 1.0f);
-    glm::vec3 nbourVel0 = -left->EvaluateVelocity(1.0f);
-    glm::vec3 nbourVel1 =  right->EvaluateVelocity(0.0f);
+    glm::vec3 nbourVel0 = +left->EvaluateVelocity(1.0f);
+    glm::vec3 nbourVel1 = -right->EvaluateVelocity(0.0f);
 
     float alphaB0 = glm::dot(nbourVel0, f0.t);
     float betaB0  = glm::dot(nbourVel0, f0.s);
@@ -62,8 +62,8 @@ glm::vec3 BicubicCoonsSurface::Sv_u0(float u) const { // Bottom
 glm::vec3 BicubicCoonsSurface::Sv_u1(float u) const { // Top
     RMFFrame f0 = RMF::Sample(cachedRmfTop, 1.0f);
     RMFFrame f1 = RMF::Sample(cachedRmfTop, 0.0f);
-    glm::vec3 nbourVel0  = left->EvaluateVelocity(0.0f);
-    glm::vec3 nbourVel1 = -right->EvaluateVelocity(1.0f);
+    glm::vec3 nbourVel0 = -left->EvaluateVelocity(0.0f);
+    glm::vec3 nbourVel1 = +right->EvaluateVelocity(1.0f);
 
     float alphaB0 = glm::dot(nbourVel0, f0.t);
     float betaB0  = glm::dot(nbourVel0, f0.s);
@@ -84,8 +84,8 @@ glm::vec3 BicubicCoonsSurface::Sv_u1(float u) const { // Top
 glm::vec3 BicubicCoonsSurface::Su_0v(float v) const { // Left
     RMFFrame f0 = RMF::Sample(cachedRmfLeft, 1.0f);
     RMFFrame f1 = RMF::Sample(cachedRmfLeft, 0.0f);
-    glm::vec3 nbourVel0 =  bottom->EvaluateVelocity(0.0f);
-    glm::vec3 nbourVel1 = -top->EvaluateVelocity(1.0f);
+    glm::vec3 nbourVel0 = -bottom->EvaluateVelocity(0.0f);
+    glm::vec3 nbourVel1 = +top->EvaluateVelocity(1.0f);
 
     float alphaB0 = glm::dot(nbourVel0, f0.t);
     float betaB0  = glm::dot(nbourVel0, f0.s);
@@ -101,8 +101,8 @@ glm::vec3 BicubicCoonsSurface::Su_0v(float v) const { // Left
 glm::vec3 BicubicCoonsSurface::Su_1v(float v) const { // Right
     RMFFrame f0 = RMF::Sample(cachedRmfRight, 0.0f);
     RMFFrame f1 = RMF::Sample(cachedRmfRight, 1.0f);
-    glm::vec3 nbourVel0 = -bottom->EvaluateVelocity(1.0f);
-    glm::vec3 nbourVel1 =  top->EvaluateVelocity(0.0f);
+    glm::vec3 nbourVel0 = +bottom->EvaluateVelocity(1.0f);
+    glm::vec3 nbourVel1 = -top->EvaluateVelocity(0.0f);
 
     float alphaB0 = glm::dot(nbourVel0, f0.t);
     float betaB0  = glm::dot(nbourVel0, f0.s);
