@@ -1,3 +1,4 @@
+#include "editor/interface/camera_interface.hpp"
 #ifndef NDEBUG
 #define _CRTDBG_MAP_ALLOC
 #include <stdlib.h>
@@ -222,11 +223,11 @@ int main(int argc, char** argv) {
 
 
     PerspectiveCamera cam(
-        glm::vec3(8, 5, 8),
+        glm::vec3(4, 3.25f, 4),
         glm::vec3(std::numbers::pi_v<float> * 0.85f, std::numbers::pi_v<float> * 0.75f, 0),
         1,
         0.1f,
-        100.0f
+        60.0f
     );
     cam.Init();
 
@@ -263,6 +264,7 @@ int main(int argc, char** argv) {
     scene->Add(curveMeshController->GetModel());
 
     Workspaces::properties.lock()->AddInterface(std::make_shared<CurveMeshInterface>(curveMeshController));
+    Workspaces::properties.lock()->AddInterface(std::make_shared<CameraInterface>());
     Workspaces::properties.lock()->AddInterface(std::make_shared<GlobalActionsInterface>());
 
 
