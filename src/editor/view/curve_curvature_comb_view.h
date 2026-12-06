@@ -15,12 +15,19 @@ private:
     std::unique_ptr<gl_engine::Material> material;
     bool normalType = false;
 
+    std::weak_ptr<BezierCurve> model;
+
 public:
-    CurveCurvatureCombView();
+    CurveCurvatureCombView(std::weak_ptr<BezierCurve> model);
+    ~CurveCurvatureCombView();
 
     void SetNormalType(bool normalType);
 
     void Update(const BezierCurve& curveModel, int resolution = 50, float length = 1.0f);
 
     void Draw();
+
+    void OnCurveChanged() {
+        Update(*model.lock());
+    }
 };

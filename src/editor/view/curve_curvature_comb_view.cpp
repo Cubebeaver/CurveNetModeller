@@ -2,7 +2,7 @@
 
 using namespace gl_engine;
 
-CurveCurvatureCombView::CurveCurvatureCombView() {
+CurveCurvatureCombView::CurveCurvatureCombView(std::weak_ptr<BezierCurve> model) : model(model) {
     std::vector<float> emptyVerts;
     std::vector<GLuint> emptyIdxs;
     mesh = std::make_unique<Mesh>(emptyVerts, emptyIdxs);
@@ -10,6 +10,12 @@ CurveCurvatureCombView::CurveCurvatureCombView() {
 
     material = std::make_unique<Material>(SharedShaders::Get("solid_color"));
     material->SetVec4("color", glm::vec4(0, 1, 0.5f, 1));
+
+    model.lock()->CurveChanged.AddListener(this, &CurveCurvatureCombView::OnCurveChanged);
+}
+
+CurveCurvatureCombView::~CurveCurvatureCombView() {
+    model.lock()->CurveChanged.RemoveListener(this, &CurveCurvatureCombView::OnCurveChanged);
 }
 
 void CurveCurvatureCombView::SetNormalType(bool normalType) {

@@ -42,7 +42,7 @@ public:
         
         //TODO ezt flyweight-el vagy valamivel megoldani
         viewCurve = std::make_unique<CurveView>();
-        curvatureView = std::make_unique<CurveCurvatureCombView>();
+        curvatureView = std::make_unique<CurveCurvatureCombView>(modelCurve);
 
         modelCurve->CurveChanged.AddListener(this, &BezierCurveController::SyncViews);
 
