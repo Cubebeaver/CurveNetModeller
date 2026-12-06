@@ -36,7 +36,7 @@ public:
     NSidedSurface() { }
     NSidedSurface(std::vector<std::shared_ptr<HalfEdge>> edges)
                 : edges(edges) {
-        if (edges.size() <= 3) throw std::length_error("NSidedSurface has to have at least 4 edges");
+        if (edges.size() < 3) throw std::length_error("NSidedSurface has to have at least 3 edges");
         UpdateDomainVertices();
         UpdateAllRMFs();
         // Events
@@ -91,54 +91,12 @@ public:
         return EdgeEnds(start, end);
     }
 
-    LocalParameter GetLocalParameter(int edgeIdx, float u, float v) const {
-        // Ha négyzet alakú, akkor a páruzamos egyenesek miatt nem tudnánk metszetet találni
+    float DistanceNormalizer_Raw(int edgeIdx, const glm::vec2& point, const glm::vec2& distanceAnchor, const glm::vec2& currentEdgeIntersection) const {
+        return 1;
+    }
+
+    float DistanceNormalizer_OppositeSideOfDomain(int edgeIdx, const glm::vec2& point, const glm::vec2& distanceAnchor, const glm::vec2& currentEdgeIntersection) const {
         const int N = EdgeCount();
-        if (N == 4) return LocalParameter(u, v); //! Ez így nem jó!!! El kell forgatniii!!!
-        glm::vec2 point(u, v);
-
-        // A mostani, és a jobb/bal szomszédok végpontjai (igaz ezekből 2 felesleges, mert egybeesnek, but oh well...)
-        EdgeEnds currEnds  = GetDomainEdgeVerticesInParameterSpace(edgeIdx);
-        EdgeEnds nextNbour = GetDomainEdgeVerticesInParameterSpace(NextIndex(edgeIdx));
-        EdgeEnds prevNbour = GetDomainEdgeVerticesInParameterSpace(PrevIndex(edgeIdx));
-
-        // A szomszéd-egyenesek metszete, amihez képest a lokális s és d paramétereket számoljuk
-        glm::vec2 distanceAnchor = getLineIntersection(nextNbour.start, nextNbour.end - nextNbour.start,
-                                                       prevNbour.start, prevNbour.end - prevNbour.start);
-
-        // A jelenlegi (=kiválasztott) egyenes és a distanceAnchor->point vektor
-        glm::vec2 distanceVector(point - distanceAnchor);
-        glm::vec2 currectEdgeIntersection = getLineIntersection(currEnds.start, currEnds.end - currEnds.start,
-                                                                distanceAnchor, distanceVector);
-
-        // Lokális side paraméter
-        auto sa_0 = currectEdgeIntersection - currEnds.start; // Actual distance that we care about
-        auto sr_1 = currEnds.end - currEnds.start; // Reference vector for determining sign
-        float s = std::copysign(glm::length(sa_0), glm::dot(sa_0, sr_1));
-
-        // Lokális distance paraméter
-        auto da_0 = point - currectEdgeIntersection; // Actual distance that we care about
-        auto dr_1 = point - distanceAnchor; // Reference vector for determining sign
-        float d = std::copysign(glm::length(da_0), glm::dot(da_0, dr_1));
-
-        // Skálázzuk a lokális teret hogy ne a "globális" paraméter térben legyenek a távolságok
-        float paramSpaceSideLength = glm::length(currEnds.end - currEnds.start);
-        s = s / paramSpaceSideLength;
-        // Skálázzuk a d-t hogy a paraméter térben a szomszédos élek vége a d=1-nek feleljen meg?????? de ez lehet full rossz elképzelés
-        // Lehet hogy a distanceAnchor miatti """távolág-tér"""--"""ívesség""" miatt a körív tetejének kellene a szemközti csúccsal egybeesni????
-        // Passz, de sztem nem, jó ahogy most van
-        // TODO kitalálni
-        // DE!! ez lesz a jó!! a Diában is a szomszédos élek távoli pontjával esik egybe
-        // Ebben az esetben hogy minden élnek egyenlő a hossza a paraméter-térben, ez jó is,
-        // de ha nem lesznek egyenlő hosszúak, akkor s alapján lineárisan kell sálázni a prev, és a nex között.
-        // Most hogy egyenlőek, lehetne alanitikusan számolni ezt a paramSpaceSideLength-et, de amúgy nem.
-        // Lehet mégse jó, mert nemhiszem hogy az "távolság-ívre" esik a d=1
-        // TODO utánaszámolni
-        // Ne de most sztem ez így tényleg jó, az én matekom alapján biztos,
-        // de csak az egyenlő esetre, de sztem a rendes implementáció idő híjján gatya
-        //! MEGVAN:
-        // A domén másik oldalán kell lennie, ami szögletes, ami meg furcsa,
-        // de végülis ez a logikus, hogy a domén teljes területén 0 és 1 közé esnen a lokál paraméterek
 
         glm::vec2 oppositeIntersection;
         int nextNextIdx = NextIndex(NextIndex(edgeIdx));
@@ -160,6 +118,87 @@ public:
             nextNextIdx = NextIndex(nextNextIdx);
         }
 
+        return minDistance;
+    }
+
+    float DistanceNormalizer_NearArc(int edgeIdx, const glm::vec2& point, const glm::vec2& distanceAnchor, const glm::vec2& currentEdgeIntersection) const {
+        // Csak szabályos-sokszög domain-re működik!!
+        EdgeEnds prevNbour = GetDomainEdgeVerticesInParameterSpace(PrevIndex(edgeIdx));
+
+        float maxRadius = glm::length(prevNbour.start - distanceAnchor);
+        float distanceToBaseline = glm::length(currentEdgeIntersection - distanceAnchor);
+
+        return maxRadius - distanceToBaseline;
+    }
+
+    float DistanceNormalizer_FarArc(int edgeIdx, const glm::vec2& point, const glm::vec2& distanceAnchor, const glm::vec2& currentEdgeIntersection) const {
+        const int N = EdgeCount();
+
+        glm::vec2 oppositeIntersection;
+        int nextNextIdx = NextIndex(NextIndex(edgeIdx));
+        float minDistance = std::numeric_limits<float>::infinity();
+        for (int i = 0; i < N - 3; i++) {
+            EdgeEnds ee = GetDomainEdgeVerticesInParameterSpace(nextNextIdx);
+            auto intersection = getLineIntersectionPoints(
+                ee.start, ee.end,
+                distanceAnchor, glm::vec2(0.5f, 0.5f) - distanceAnchor
+            );
+            if (std::isnan(ee.start.x)) continue;
+
+            float currDst = glm::length(intersection - distanceAnchor);
+            if (currDst < minDistance) {
+                oppositeIntersection = intersection;
+                minDistance = currDst;
+            }
+
+            nextNextIdx = NextIndex(nextNextIdx);
+        }
+
+        return minDistance;
+    }
+
+    LocalParameter GetLocalParameter(int edgeIdx, float u, float v) const {
+        // Ha négyzet alakú, akkor a páruzamos egyenesek miatt nem tudnánk metszetet találni
+        const int N = EdgeCount();
+        if (N == 4) {
+            switch ((edgeIdx + 1) % 4) {
+            case 0: return LocalParameter(u    , v    );
+            case 1: return LocalParameter(v    , 1 - u);
+            case 2: return LocalParameter(1 - u, 1 - v);
+            case 3: return LocalParameter(1 - v, u    );
+            }
+        }
+        glm::vec2 point(u, v);
+
+        // A mostani, és a jobb/bal szomszédok végpontjai (igaz ezekből 2 felesleges, mert egybeesnek, but oh well...)
+        EdgeEnds currEnds  = GetDomainEdgeVerticesInParameterSpace(edgeIdx);
+        EdgeEnds nextNbour = GetDomainEdgeVerticesInParameterSpace(NextIndex(edgeIdx));
+        EdgeEnds prevNbour = GetDomainEdgeVerticesInParameterSpace(PrevIndex(edgeIdx));
+
+        // A szomszéd-egyenesek metszete, amihez képest a lokális s és d paramétereket számoljuk
+        glm::vec2 distanceAnchor = getLineIntersection(nextNbour.start, nextNbour.end - nextNbour.start,
+                                                       prevNbour.start, prevNbour.end - prevNbour.start);
+
+        // A jelenlegi (=kiválasztott) egyenes és a distanceAnchor->point vektor
+        glm::vec2 distanceVector(point - distanceAnchor);
+        glm::vec2 currentEdgeIntersection = getLineIntersection(currEnds.start, currEnds.end - currEnds.start,
+                                                                distanceAnchor, distanceVector);
+
+        // Lokális side paraméter
+        auto sa_0 = currentEdgeIntersection - currEnds.start; // Actual distance that we care about
+        auto sr_1 = currEnds.end - currEnds.start; // Reference vector for determining sign
+        float s = std::copysign(glm::length(sa_0), glm::dot(sa_0, sr_1));
+
+        // Lokális distance paraméter
+        auto da_0 = point - currentEdgeIntersection; // Actual distance that we care about
+        auto dr_1 = point - distanceAnchor; // Reference vector for determining sign
+        float d = std::copysign(glm::length(da_0), glm::dot(da_0, dr_1));
+
+        // Skálázzuk a lokális teret hogy ne a "globális" paraméter térben legyenek a távolságok
+        float paramSpaceSideLength = glm::length(currEnds.end - currEnds.start);
+        s = s / paramSpaceSideLength;
+
+        float minDistance = DistanceNormalizer_OppositeSideOfDomain(edgeIdx, point, distanceAnchor, currentEdgeIntersection);
         d = d / minDistance;
 
         // Végre vége
