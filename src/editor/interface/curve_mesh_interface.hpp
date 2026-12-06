@@ -12,6 +12,8 @@ class CurveMeshInterface : public ObjectInterface {
 private:
     std::weak_ptr<CurveMeshController> controller;
     int N = 6;
+    const char* dd_extrudeItems[3] = { "Bilinear Coons", "Bicubic coons", "N-Sided" };
+    int dd_extrudeSelected = 0;
 
 public:
     CurveMeshInterface(std::shared_ptr<CurveMeshController> controller) : ObjectInterface(controller->GetModel()), controller(controller) { }
@@ -58,9 +60,25 @@ public:
 
             if (auto e = c->GetActiveEdge().lock()) {
                 if (ImGui::Button("Extrude selected edge")) {
-                    c->ExtrudeSelectedEdge();
+                    switch (dd_extrudeSelected) {
+                    case 0:
+                        c->ExtrudeSelectedEdge(CurveMeshController::MakeCoonsSurface);
+                        break;
+                    case 1:
+                        c->ExtrudeSelectedEdge(CurveMeshController::MakeBicubicCoonsSurface);
+                        break;
+                    case 2:
+                        c->ExtrudeSelectedEdge(CurveMeshController::MakeNSidedSurface);
+                        break;
+                    default:
+                        std::cout << "Invalid type, falling back to bilinear coons" << std::endl;
+                        c->ExtrudeSelectedEdge(CurveMeshController::MakeCoonsSurface);
+                        break;
+                    }
                     //TODO Command
                 }
+                ImGui::SameLine();
+                ImGui::Combo("Type", &dd_extrudeSelected, dd_extrudeItems, IM_ARRAYSIZE(dd_extrudeItems));
             }
 
             if (c->GetSelectedNode().size() >= 2) {

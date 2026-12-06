@@ -249,7 +249,7 @@ public:
         std::vector<std::shared_ptr<Point>> cornerPoints;
         for (int i = 0; i < N; i++) {
             float t = (2 * PI) * (static_cast<float>(i) / static_cast<float>(N));
-            auto newPoint = std::make_shared<Point>(std::cos(t), 0, std::sin(t));
+            auto newPoint = std::make_shared<Point>(std::cos(t), 0.0f, std::sin(t));
             cornerPoints.push_back(newPoint);
             allPoints.push_back(newPoint);
         }
@@ -315,14 +315,27 @@ public:
         //TODO Command
     }
 
-    void ExtrudeSelectedEdge() {
+    static std::shared_ptr<ISurface> MakeCoonsSurface(std::shared_ptr<HalfEdge> bottom, std::shared_ptr<HalfEdge> top, std::shared_ptr<HalfEdge> left, std::shared_ptr<HalfEdge> right) {
+        return std::make_shared<CoonsSurface>(bottom, top, left, right);
+    }
+
+    static std::shared_ptr<ISurface> MakeBicubicCoonsSurface(std::shared_ptr<HalfEdge> bottom, std::shared_ptr<HalfEdge> top, std::shared_ptr<HalfEdge> left, std::shared_ptr<HalfEdge> right) {
+        return std::make_shared<BicubicCoonsSurface>(bottom, top, left, right);
+    }
+
+    static std::shared_ptr<ISurface> MakeNSidedSurface(std::shared_ptr<HalfEdge> bottom, std::shared_ptr<HalfEdge> top, std::shared_ptr<HalfEdge> left, std::shared_ptr<HalfEdge> right) {
+        std::vector<std::shared_ptr<HalfEdge>> edges = {bottom, right, top, left};
+        return std::make_shared<NSidedSurface>(edges);
+    }
+
+    void ExtrudeSelectedEdge(std::function<std::shared_ptr<ISurface>(std::shared_ptr<HalfEdge>, std::shared_ptr<HalfEdge>, std::shared_ptr<HalfEdge>, std::shared_ptr<HalfEdge>)> surfaceMaker = MakeCoonsSurface) {
         auto c1 = GetActiveEdge().lock();
         if (!c1) return;
 
-        bool reversed = true;
+        bool reversed = false;
         for (auto he : curveMesh->GetHalfEdges()) {
             if (he->curve.lock() == c1) {
-                if (he->from > he->to) reversed = false;
+                if (he->from > he->to) reversed = true;
                 break;
             }
         }
@@ -354,12 +367,12 @@ public:
         d2->AddNode(std::make_shared<BezierNode>(c21Pos, c21Pos + offset * -0.25f, c21Pos + offset * 0.25f, HandleMode::Aligned));
         d2->GetNodes()[1]->SetCenterHandle(c2->GetNodes()[1]->GetCenterHandle());
 
-        auto heBottom = std::make_shared<HalfEdge>(c1,  reversed);
-        auto heTop    = std::make_shared<HalfEdge>(c2, !reversed);
-        auto heRight  = std::make_shared<HalfEdge>(d1, !reversed);
-        auto heLeft   = std::make_shared<HalfEdge>(d2,  reversed);
+        auto heBottom = std::make_shared<HalfEdge>(c1, !reversed);
+        auto heTop    = std::make_shared<HalfEdge>(c2,  reversed);
+        auto heRight  = std::make_shared<HalfEdge>(d1,  reversed);
+        auto heLeft   = std::make_shared<HalfEdge>(d2, !reversed);
 
-        auto newSurface = std::make_shared<CoonsSurface>(heBottom, heTop, heLeft, heRight);
+        auto newSurface = surfaceMaker(heBottom, heTop, heLeft, heRight);
         curveMesh->AddSurface(newSurface);
 
         curveMesh->AddHalfEdge(heBottom);
@@ -479,6 +492,10 @@ public:
         for (const auto& v : curveRotationMinimizingFrameViews) {
             v->Draw();
         }
+
+        for (const auto& v : surfaceCurvatureViews) {
+            v->Draw();
+        }
         //DEBUG
     }
 
@@ -506,11 +523,16 @@ private:
         if (curveViews.size() != curveMesh->GetEdges().size()) {
             curveViews.clear();
             curveRotationMinimizingFrameViews.clear();
+            curveCurvatureCombViews.clear();
             for (const auto& curve : curveMesh->GetEdges()) {
                 auto curveView = std::make_unique<CurveView>();
                 curveView->Update(*curve);
                 curveViews.push_back(std::move(curveView));
-                curveRotationMinimizingFrameViews.push_back(std::make_unique<CurveRotationMinimizingFrameView>(curve));
+
+                //curveCurvatureCombViews.push_back(std::make_unique<CurveCurvatureCombView>(curve));
+                //curveCurvatureCombViews.back()->Update(*curve);
+
+                //curveRotationMinimizingFrameViews.push_back(std::make_unique<CurveRotationMinimizingFrameView>(curve));
             }
         }
 
