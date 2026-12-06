@@ -13,10 +13,12 @@ private:
     std::unique_ptr<gl_engine::Mesh> mesh;
     std::unique_ptr<gl_engine::Material> material;
 
+    bool enableZebra = false;
+
 public:
     NSidedSurfaceView();
 
-    void Update(const NSidedSurface& surfaceModel, int resolution = 20);
+    void Update(const NSidedSurface& surfaceModel, int resolution = 200);
 
     void Draw();
 

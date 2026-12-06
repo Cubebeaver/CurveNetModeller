@@ -12,8 +12,16 @@ SurfaceView::SurfaceView() {
          .AddAttribPointer(3, GL_FLOAT, false)
          .FinishVertexAttribs();
 
-    material = std::make_unique<Material>(SharedShaders::Get("shaded"));
-    material->SetVec4("color", glm::vec4(.1f, .2f, .3f, 1));
+    if (enableZebra) {
+        material = std::make_unique<Material>(SharedShaders::Get("zebra"));
+        material->SetFloat("stripeFrequency", 20);
+        material->SetFloat("stripeSharpness", 0.01f);
+    }
+    else {
+        material = std::make_unique<Material>(SharedShaders::Get("shaded"));
+        material->SetVec4("color", glm::vec4(.1f, .2f, .3f, 1));
+    }
+
 }
 
 void SurfaceView::Update(const ISurface& surfaceModel, int resolution) {
@@ -64,6 +72,7 @@ void SurfaceView::Draw() {
     material->SetMat4("Model", glm::mat4(1.0f));
     material->SetMat4("View", Camera::activeCamera->matView);
     material->SetMat4("Projection", Camera::activeCamera->matProjection);
+    if (enableZebra) material->SetVec3("cameraPos", Camera::activeCamera->position);
     mesh->Draw(GL_TRIANGLES);
 }
 

@@ -21,12 +21,12 @@ private:
     std::unique_ptr<RMF> rmf;
 
     bool drawSpace = true;
-    int lastResolution = 10;
+    int lastResolution = 20;
 
 public:
     CurveRotationMinimizingFrameView(std::shared_ptr<ICurve> c, bool drawSpace = true);
 
-    void Update(int resolution = 10, float length = 0.1f);
+    void Update(int resolution = 20, float length = 0.1f);
 
     void Draw();
 
