@@ -13,8 +13,6 @@ private:
     std::unique_ptr<gl_engine::Mesh> mesh;
     std::unique_ptr<gl_engine::Material> material;
 
-    bool enableZebra = false;
-
 public:
     SurfaceCurvatureView();
 

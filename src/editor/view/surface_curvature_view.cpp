@@ -7,11 +7,10 @@ SurfaceCurvatureView::SurfaceCurvatureView() {
     std::vector<GLuint> emptyIdxs;
     mesh = std::make_unique<Mesh>(emptyVerts, emptyIdxs);
     mesh->AddAttribPointer(3, GL_FLOAT, false)
+         .AddAttribPointer(4, GL_FLOAT, false)
          .FinishVertexAttribs();
 
-    material = std::make_unique<Material>(SharedShaders::Get("solid_color"));
-    material->SetVec4("color", glm::vec4(0, 1, 0.5f, 1));
-
+    material = std::make_unique<Material>(SharedShaders::Get("solid_vertex_color"));
 }
 
 void SurfaceCurvatureView::Update(const ISurface& surfaceModel, int resolution) {
@@ -30,9 +29,29 @@ void SurfaceCurvatureView::Update(const ISurface& surfaceModel, int resolution) 
         verts.push_back(points[i].y);
         verts.push_back(points[i].z);
 
+        if (curvatures[i] > 0) { // Zöld ha pozitív
+            verts.push_back(0.0f); verts.push_back(1.0f); verts.push_back(0.5f); verts.push_back(1.0f);
+        }
+        else if (curvatures[i] < 0) { // Narancs ha negatív
+            verts.push_back(1.0f); verts.push_back(0.5f); verts.push_back(0.0f); verts.push_back(1.0f);
+        }
+        else { // Fekete / áltátszó ha 0 a görbület
+            verts.push_back(0.0f); verts.push_back(0.0f); verts.push_back(0.0f); verts.push_back(0.0f);
+        }
+
         verts.push_back(points[i].x + normals[i].x * std::abs(curvatures[i]));
         verts.push_back(points[i].y + normals[i].y * std::abs(curvatures[i]));
         verts.push_back(points[i].z + normals[i].z * std::abs(curvatures[i]));
+
+        if (curvatures[i] > 0) { // Zöld ha pozitív
+            verts.push_back(0.0f); verts.push_back(1.0f); verts.push_back(0.5f); verts.push_back(1.0f);
+        }
+        else if (curvatures[i] < 0) { // Narancs ha negatív
+            verts.push_back(1.0f); verts.push_back(0.5f); verts.push_back(0.0f); verts.push_back(1.0f);
+        }
+        else { // Fekete / áltátszó ha 0 a görbület
+            verts.push_back(0.0f); verts.push_back(0.0f); verts.push_back(0.0f); verts.push_back(0.0f);
+        }
     }
 
     std::vector<GLuint> idxs;
@@ -51,7 +70,6 @@ void SurfaceCurvatureView::Draw() {
     material->SetMat4("Model", glm::mat4(1.0f));
     material->SetMat4("View", Camera::activeCamera->matView);
     material->SetMat4("Projection", Camera::activeCamera->matProjection);
-    if (enableZebra) material->SetVec3("cameraPos", Camera::activeCamera->position);
     mesh->Draw(GL_LINES);
 }
 
